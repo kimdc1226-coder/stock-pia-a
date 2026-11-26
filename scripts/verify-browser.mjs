@@ -173,13 +173,13 @@ try {
   ok(await noticeOpen(), '팝업: 저장소 차단 시에도 표시');
   await js(`document.getElementById('scam-notice-today').click(); document.getElementById('scam-notice-close').click()`); await sleep(200);
   ok(!(await noticeOpen()) && blockedIssues.length === 0 && issues.length === 0 && await js(`!!document.querySelector('.site-header')`), '팝업: 저장소 차단 시에도 오류 없이 닫힘·사이트 정상', issues);
-  // 다른 모달과 충돌 없음: 팝업을 닫은 뒤 푸터 정책 안내 열기/닫기
+  // 팝업을 닫은 뒤 푸터 정책 링크(PDF, 새 탭): 개인정보처리방침·금융소비자보호, 파일 응답 200·PDF, 다른 모달이 열리지 않음
   await open('/', { init: '' });
   await js(`document.getElementById('scam-notice-close').click()`); await sleep(150);
-  await js(`document.querySelector('[data-info="privacy"]').click()`); await sleep(250);
-  const policyOpen = await js(`document.getElementById('detail-dialog').open && document.getElementById('dialog-title').textContent`);
-  await key('Escape');
-  ok(policyOpen === '개인정보처리방침' && !(await js(`document.getElementById('detail-dialog').open || document.body.classList.contains('modal-open')`)), '팝업: 기존 정책 모달과 충돌 없음');
+  const policy = await js(`(async()=>{const links=[...document.querySelectorAll('.site-footer .footer-links a')];const heads=await Promise.all(links.map(a=>fetch(a.getAttribute('href'),{method:'HEAD'}).then(r=>r.status+'|'+r.headers.get('content-type'))));
+    return {links:links.map(a=>({text:a.textContent,href:a.getAttribute('href'),target:a.target,rel:a.rel})),heads,buttons:document.querySelectorAll('.site-footer .footer-links button').length,modal:document.getElementById('detail-dialog').open||document.body.classList.contains('modal-open')}})()`);
+  const policyFiles = [['개인정보처리방침', '그랑스톤자산운용_개인정보보호방침.pdf'], ['금융소비자보호', '그랑스톤자산운용_금융소비자보호기준.pdf']];
+  ok(policy.links.length === 2 && policy.buttons === 0 && policy.links.every((l, n) => l.text === policyFiles[n][0] && l.href === '/policies/' + encodeURIComponent(policyFiles[n][1]) && l.target === '_blank' && l.rel === 'noopener') && policy.heads.every(h => h === '200|application/pdf') && !policy.modal, '푸터 정책 링크: 개인정보처리방침·금융소비자보호 PDF 새 탭, 파일 200·PDF, 사칭 팝업과 충돌 없음', policy);
   // 모바일: 처음 열릴 때 제목·첫 문장이 보이고(내부 scrollTop 0), 아래 내용·닫기 버튼은 내부 스크롤로 접근
   for (const [w, h] of [[390, 844], [320, 568]]) {
     await send('Storage.clearDataForOrigin', { origin: base, storageTypes: 'local_storage' });

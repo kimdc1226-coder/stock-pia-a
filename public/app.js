@@ -40,9 +40,12 @@
   if (headerHost) headerHost.outerHTML = `<header class="site-header" id="header"><div class="hd-inner">${brand}<nav class="gnb" id="main-nav" aria-label="주 메뉴"><ul>${navItems}</ul></nav><button class="menu-toggle" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="메뉴 열기"><span></span><span></span></button></div></header>`;
 
   /* ---------- Shared footer + dialog ---------- */
+  // 정책 문서(PDF)는 public/policies/에 두고 새 탭으로 연다. 한글 파일명은 인코딩한 주소를 쓰며, 저장할 때도 한글 이름이 된다.
+  const POLICIES = [['개인정보처리방침', '/policies/%EA%B7%B8%EB%9E%91%EC%8A%A4%ED%86%A4%EC%9E%90%EC%82%B0%EC%9A%B4%EC%9A%A9_%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EB%B3%B4%ED%98%B8%EB%B0%A9%EC%B9%A8.pdf'], ['금융소비자보호', '/policies/%EA%B7%B8%EB%9E%91%EC%8A%A4%ED%86%A4%EC%9E%90%EC%82%B0%EC%9A%B4%EC%9A%A9_%EA%B8%88%EC%9C%B5%EC%86%8C%EB%B9%84%EC%9E%90%EB%B3%B4%ED%98%B8%EA%B8%B0%EC%A4%80.pdf']];
+  const POLICY_LINKS = POLICIES.map(([label, href]) => `<a href="${href}" target="_blank" rel="noopener" aria-label="${label} PDF 새 탭에서 열기">${label}</a>`).join('');
   const footerHost = $('#site-footer');
   if (footerHost) footerHost.outerHTML = `<footer class="site-footer"><div class="wrap">
-    <div class="ft-top">${brand}<div class="footer-links"><button type="button" data-info="privacy">개인정보처리방침</button><button type="button" data-info="consumer">금융소비자보호</button></div><a class="top-link" href="#main" aria-label="맨 위로">↑</a></div>
+    <div class="ft-top">${brand}<div class="footer-links">${POLICY_LINKS}</div><a class="top-link" href="#main" aria-label="맨 위로">↑</a></div>
     <nav class="ft-map" aria-label="사이트맵">${content.nav.map(item => `<div><a class="ft-parent" href="${item.href}">${esc(item.label)}</a>${item.children ? `<ul>${item.children.map(([label, href]) => `<li><a href="${href}">${esc(label)}</a></li>`).join('')}</ul>` : ''}</div>`).join('')}</nav>
     <p class="business-info">그랑스톤 자산운용 <span>대표자: 김복기</span><span>사업자등록번호: 374-88-02362</span><br>금융투자업 등록정보: 일반 사모집합투자업 (2022-08-29)</p>
     <div class="investment-notice"><strong>투자유의사항</strong><p>투자에는 원금 손실 가능성이 있습니다. 과거 실적과 목표 수익률은 미래 성과를 보장하지 않습니다. 투자 전 상품설명서 및 약관을 확인하시기 바랍니다. 본 사이트의 목표 <span class="nb">AUM·IRR·예상</span> 수익률은 사업계획으로, 확정된 실적이나 수익 보장을 의미하지 않습니다.</p><p>본 자료는 정보 제공 목적으로만 작성되었으며, 특정 금융 상품의 매수 또는 매도를 권유하는 문서가 아닙니다. 본 자료에 수록된 정보는 엄격한 기준에 의해 작성되었으나 그 정확성과 완전성을 보장하지 않습니다.</p></div>
@@ -288,8 +291,6 @@
 
   /* ---------- Footer / contact info dialogs ---------- */
   const info = {
-    privacy: ['개인정보처리방침', '개인정보처리방침은 고객사 확인 후 게시할 예정입니다. 이 프로토타입에는 개인정보 입력·전송 폼, 쿠키 분석 도구, 회원 기능이 없습니다. 사이트의 이미지와 영상은 이 사이트 서버에서 제공하며, 글꼴(Google Fonts)은 외부 서버에서 불러옵니다. 운영 시 개인정보 처리 목적, 항목, 보유기간, 위탁·제3자 제공 여부, 이용자 권리, 보호책임자와 시행일을 확정해야 합니다.'],
-    consumer: ['금융소비자보호', '금융소비자보호 기준, 민원 접수 채널과 담당자 정보는 확인 후 게시할 예정입니다. 금융투자업 등록 형태와 판매 구조에 맞는 최종 안내가 필요합니다.'],
     contact: ['투자·제휴 문의 안내', 'LP 출자, 프로젝트 펀드, 공동 투자 및 매각 자문 문의는 아래 대표전화로 연락해 주시기 바랍니다. 이 사이트에는 문의 내용을 전송하거나 저장하는 기능이 없습니다.']
   };
   const contactLinks = '<ul><li><a href="tel:0234541201">대표전화 02-3454-1201</a></li><li>서울시 강남구 테헤란로 27길 8, 엠타워 13층</li></ul>';

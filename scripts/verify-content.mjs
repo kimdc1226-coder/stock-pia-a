@@ -181,13 +181,17 @@ for (const gone of ['mailto:', 'CEO DIRECT', '대표이사 직통', '문의 이�
 // 5. 푸터 회사 정보 (확정값) — 준법감시인 심사필 항목은 삭제, 승인번호를 만들어 넣지 않는다
 for (const text of ['그랑스톤 자산운용', '대표자: 김복기', '사업자등록번호: 374-88-02362', '금융투자업 등록정보: 일반 사모집합투자업 (2022-08-29)']) assert.ok(appJs.includes(text), `푸터 회사 정보: ${text}`);
 for (const gone of ['법인명·사업자등록번호: 확인 필요', '금융투자업 등록정보: 확인 필요', '준법감시인 심사필', '승인번호 및 유효기간']) assert.ok(!appJs.includes(gone), `푸터 임시 안내가 남아 있음: ${gone}`);
-// 6. 푸터 정책 메뉴는 2개(준비 안내 유지), 검토용 표기·이미지 출처 UI 삭제
-const footerLinks = (appJs.match(/<div class="footer-links">(.*?)<\/div>/) || [])[1] || '';
-assert.deepEqual([...footerLinks.matchAll(/data-info="([a-z]+)">([^<]+)</g)].map(m => `${m[1]}:${m[2]}`), ['privacy:개인정보처리방침', 'consumer:금융소비자보호'], '푸터 정책 메뉴는 개인정보처리방침·금융소비자보호 2개');
-assert.ok(appJs.includes("privacy: ['개인정보처리방침'") && appJs.includes("consumer: ['금융소비자보호'"), '정책 메뉴 2개의 준비 안내가 있어야 한다');
+// 6. 푸터 정책 메뉴 2개는 PDF(public/policies/)를 새 탭으로 연다(2026-11-26 정책 문서 수령), 검토용 표기·이미지 출처 UI 삭제
+const policies = [['개인정보처리방침', '그랑스톤자산운용_개인정보보호방침.pdf'], ['금융소비자보호', '그랑스톤자산운용_금융소비자보호기준.pdf']];
+assert.ok(appJs.includes('<div class="footer-links">${POLICY_LINKS}</div>') && !/data-info="(privacy|consumer)"/.test(publicText), '푸터 정책 메뉴는 PDF 링크(준비 안내 버튼 아님)');
+assert.ok(appJs.includes("const POLICIES = [" + policies.map(([label, file]) => `['${label}', '/policies/${encodeURIComponent(file)}']`).join(', ') + '];'), '푸터 정책 메뉴: 개인정보처리방침·금융소비자보호 2개, 인코딩한 /policies/ 주소');
+assert.ok(appJs.includes('target="_blank" rel="noopener" aria-label="${label} PDF 새 탭에서 열기"'), '정책 PDF는 새 탭으로 연다');
+for (const [, file] of policies) assert.ok(fs.statSync(path.join(pub, 'policies', file)).size > 50000, `정책 PDF 파일: ${file}`);
+assert.deepEqual(fs.readdirSync(path.join(pub, 'policies')).sort(), policies.map(([, file]) => file).sort(), 'public/policies/에는 정책 PDF 2개만');
+assert.ok(!appJs.includes("privacy: ['개인정보처리방침'") && !appJs.includes("consumer: ['금융소비자보호'") && !publicText.includes('고객사 확인 후 게시할 예정') && !publicText.includes('이 프로토타입에는'), '정책 준비 안내 팝업 문구는 삭제');
 for (const gone of ['이용약관', '스튜어드십', 'data-info="credits"', 'credits:', '이미지 출처', '검토용 프로토타입', '검토용 초안', 'Pexels License']) assert.ok(!publicText.includes(gone), `삭제 대상이 남아 있음: ${gone}`);
 assert.ok(appJs.includes('<strong>투자유의사항</strong>') && appJs.includes('투자에는 원금 손실 가능성이 있습니다.'), '투자유의사항 제목·본문 유지');
-assert.ok(!/href="[^"]*\.pdf"/.test(publicText), '확인된 정책·공시 PDF가 제공되기 전에는 PDF 링크를 만들지 않는다');
+assert.ok(!/href="[^"]*\.pdf"/.test(publicText), '정적 HTML에 PDF 링크를 직접 넣지 않는다(공시는 disclosures-data.js, 정책은 app.js의 POLICIES)');
 // 7. 핵심 가치 영어: 동반 성장 = Accompany (일반 '파트너십' 표현은 그대로 둔다)
 const home = pageByUrl.get('/').html;
 assert.equal((home.match(/<b>동반 성장<\/b><small>Accompany<\/small>/g) || []).length, 2, '메인 벤 다이어그램·목록의 Accompany');
@@ -308,9 +312,7 @@ for (const file of ['scripts/server.mjs', 'scripts/verify-browser.mjs']) assert.
 // 16. 잘못된 해시(#% 등): URIError만 처리하고, 해시를 선택자 문자열에 넣지 않는다
 assert.ok(/try \{ return decodeURIComponent\(raw\); \} catch \(error\) \{ if \(error instanceof URIError\) return raw; throw error; \}/.test(appJs), '해시 해석은 URIError만 잡는다');
 assert.ok(!/decodeURIComponent\(location\.hash/.test(appJs) && !/\[data-filter="\$\{/.test(appJs), '해시를 그대로 decode하거나 선택자에 넣는 코드가 남아 있음');
-// 17. 개인정보처리방침 준비 안내: 실제 구성(이미지·영상 내부 제공, 외부는 Google Fonts)과 일치
-const privacyText = (appJs.match(/privacy: \['개인정보처리방침', '([^']+)'\]/) || [])[1] || '';
-assert.ok(privacyText && !/Unsplash/i.test(privacyText) && privacyText.includes('Google Fonts') && privacyText.includes('고객사 확인 후 게시할 예정'), '개인정보처리방침 준비 안내 문구');
+// 17. 개인정보처리방침은 PDF 문서로 대체(2026-11-26). 이미지·영상은 사이트 내부 파일만 사용
 assert.ok(!/<(?:img|video|source)\b[^>]*\bsrc="(?:https?:)?\/\//.test(publicText) && !/img: '(?:https?:)?\/\//.test(siteData), '이미지·영상은 모두 사이트 내부 파일');
 
 const paragraphs = source.slides.flatMap(slide => slide.shapes.filter(shape => !shape.tables.length).flatMap(shape => shape.paragraphs.filter(text => text.trim())));
